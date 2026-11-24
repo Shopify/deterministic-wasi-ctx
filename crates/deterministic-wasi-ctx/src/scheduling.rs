@@ -1,8 +1,6 @@
-use std::{mem, slice};
-
 use crate::wasi_abi::{
     Event, EventFdReadwrite, ERRNO_INVAL, ERRNO_SUCCESS, EVENTTYPE_CLOCK, EVENTTYPE_FD_READ,
-    EVENTTYPE_FD_WRITE, SUBSCRIPTION_SIZE,
+    EVENTTYPE_FD_WRITE, EVENT_SIZE, SUBSCRIPTION_SIZE,
 };
 use wasmtime::{format_err, AsContext, Caller, Linker, Memory, Result};
 
@@ -78,14 +76,8 @@ fn override_scheduling_functions<T: 'static>(linker: &mut Linker<T>, module: &st
                 };
 
                 // Write the event into memory at `out_ptr`.
-                let offset = record_offset(out_ptr, i, mem::size_of::<Event>())?;
-                let event_buffer = unsafe {
-                    slice::from_raw_parts(
-                        &event as *const Event as *const u8,
-                        mem::size_of::<Event>(),
-                    )
-                };
-                memory.write(&mut caller, offset, event_buffer)?
+                let offset = record_offset(out_ptr, i, EVENT_SIZE)?;
+                memory.write(&mut caller, offset, &event.to_bytes())?
             }
 
             // Copy number of subscriptions into number of events pointer.

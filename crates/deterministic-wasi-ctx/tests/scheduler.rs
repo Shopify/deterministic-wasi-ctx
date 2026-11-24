@@ -197,6 +197,41 @@ fn assert_event(guest: &PollOneoffGuest, offset: usize, userdata: u64, type_: u8
 }
 
 #[test]
+fn test_poll_oneoff_writes_zeroed_event_padding() -> wasmtime::Result<()> {
+    const IN: usize = 0;
+    const OUT: usize = 1024;
+    const NEVENTS: usize = 2048;
+    const NSUBSCRIPTIONS: usize = 8;
+
+    let mut guest = PollOneoffGuest::new()?;
+    for i in 0..NSUBSCRIPTIONS {
+        let userdata = u64::MAX - i as u64;
+        let tag = (i % 3) as u8;
+        guest.write(IN + i * SUBSCRIPTION_SIZE, &subscription(userdata, tag));
+    }
+    guest.fill(OUT, NSUBSCRIPTIONS * EVENT_SIZE);
+
+    let errno = guest.call(IN as i32, OUT as i32, NSUBSCRIPTIONS as i32, NEVENTS as i32)?;
+
+    assert_eq!(errno, ERRNO_SUCCESS);
+    for i in 0..NSUBSCRIPTIONS {
+        let userdata = u64::MAX - i as u64;
+        let tag = (i % 3) as u8;
+        // Every byte of the event is written. The padding at bytes 11..16
+        // and 26..32 is zero, so no host memory reaches the guest.
+        let mut expected = [0; EVENT_SIZE];
+        expected[..8].copy_from_slice(&userdata.to_le_bytes());
+        expected[10] = tag;
+        assert_eq!(
+            guest.read(OUT + i * EVENT_SIZE, EVENT_SIZE),
+            expected,
+            "event {i}"
+        );
+    }
+    Ok(())
+}
+
+#[test]
 fn test_poll_oneoff_returns_inval_for_unknown_subscription_tag() -> wasmtime::Result<()> {
     const IN: usize = 0;
     const OUT: usize = 1024;
