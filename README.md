@@ -27,6 +27,16 @@ let instance = linker.instantiate(&mut store, &module).unwrap();
 ... // invoke functions on `instance`
 ```
 
+## Wasmtime versions
+
+This crate accepts a range of Wasmtime versions. If your project uses an older Wasmtime than the newest one in that range, Cargo can pick a second, newer Wasmtime for this crate. The build then fails with type mismatches (`E0308`). To fix it, move this crate's copy back to your Wasmtime version, for example:
+
+```sh
+# <newer> is the extra major version in Cargo.lock; <yours> is your exact Wasmtime version.
+cargo update -p wasmtime-wasi@<newer> --precise <yours>   # if Cargo.lock lists two wasmtime-wasi
+cargo update -p wasmtime@<newer> --precise <yours>
+```
+
 ## Contributing
 
 We welcome feedback, bug reports and bug fixes. We're also happy to discuss feature development but please discuss the features in an issue before contributing.
