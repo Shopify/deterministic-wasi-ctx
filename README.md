@@ -27,6 +27,15 @@ let instance = linker.instantiate(&mut store, &module).unwrap();
 ... // invoke functions on `instance`
 ```
 
+## Wasmtime versions
+
+This crate works with Wasmtime 48 (LTS), 49 and 50. Cargo picks one Wasmtime for each major version, so a project on Wasmtime 48 or 49 can end up with two: its own, and 50 for this crate. That fails to compile with type mismatches (`E0308`). This can happen after a plain `cargo update`, a new `Cargo.lock`, or `cargo update -p wasmtime-wasi --precise <version>`. Move each copy back to your version:
+
+```sh
+cargo update -p wasmtime-wasi@50 --precise 48.0.10   # if Cargo.lock lists two wasmtime-wasi
+cargo update -p wasmtime@50 --precise 48.0.10
+```
+
 ## Contributing
 
 We welcome feedback, bug reports and bug fixes. We're also happy to discuss feature development but please discuss the features in an issue before contributing.
