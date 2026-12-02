@@ -1,7 +1,7 @@
 use anyhow::Result;
 use std::{fs, path::Path};
 use wasmtime::*;
-use wasmtime_wasi::WasiCtxBuilder;
+use wasmtime_wasi::{p1::WasiP1Ctx, WasiCtxBuilder};
 
 pub fn test_instance<Params, Results, F>(module_name: &str, testcase: F) -> Result<()>
 where
@@ -23,6 +23,21 @@ where
     Results: WasmResults,
     F: Fn(Box<dyn FnOnce(&str, Params) -> wasmtime::Result<Results>>) -> wasmtime::Result<()>,
 {
+    let (mut store, instance) = instantiate_with_bytes(bytes)?;
+
+    testcase(Box::new(move |func_name, params| {
+        let answer = instance
+            .get_func(&mut store, func_name)
+            .unwrap_or_else(|| panic!("`{}` was not an exported function", func_name));
+        let answer = answer.typed::<Params, Results>(&store)?;
+        answer.call(&mut store, params)
+    }))?;
+
+    Ok(())
+}
+
+/// Instantiates a module with deterministic WASI and the replacement scheduling functions.
+pub fn instantiate_with_bytes(bytes: &[u8]) -> wasmtime::Result<(Store<WasiP1Ctx>, Instance)> {
     let engine = Engine::default();
     let module = Module::new(&engine, bytes)?;
 
@@ -36,14 +51,5 @@ where
 
     let mut store = Store::new(&engine, wasi);
     let instance = linker.instantiate(&mut store, &module)?;
-
-    testcase(Box::new(move |func_name, params| {
-        let answer = instance
-            .get_func(&mut store, func_name)
-            .unwrap_or_else(|| panic!("`{}` was not an exported function", func_name));
-        let answer = answer.typed::<Params, Results>(&store)?;
-        answer.call(&mut store, params)
-    }))?;
-
-    Ok(())
+    Ok((store, instance))
 }
