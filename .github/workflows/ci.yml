@@ -13,9 +13,9 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        # `locked` is the Wasmtime 50 in Cargo.lock; the other entries are the
-        # latest patch of each older major the crate's version range allows.
-        wasmtime: [locked, 48.0.10, 49.0.7]
+        # This release branch pins Wasmtime to a Git tag, so only test the
+        # locked dependencies; registry-version overrides cannot change that tag.
+        wasmtime: [locked]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
