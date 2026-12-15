@@ -13,9 +13,9 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        # `locked` is the Wasmtime 50 in Cargo.lock; the other entries are the
+        # `locked` is the Wasmtime 51 in Cargo.lock; the other entries are the
         # latest patch of each older major the crate's version range allows.
-        wasmtime: [locked, 48.0.10, 49.0.7]
+        wasmtime: [locked, 48.0.11, 49.0.7, 50.0.4]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -46,16 +46,16 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-cargo-target-${{ matrix.wasmtime }}-
 
-      - name: Use the oldest supported Wasmtime
+      - name: Use Wasmtime ${{ matrix.wasmtime }}
         if: matrix.wasmtime != 'locked'
         env:
           WASMTIME: ${{ matrix.wasmtime }}
         # Moving wasmtime-wasi leaves the crate's own wasmtime on the locked
-        # major (50), so move that one too and keep a single Wasmtime. Raise
-        # `@50` when Cargo.lock moves to a newer major.
+        # major (51), so move that one too and keep a single Wasmtime. Raise
+        # `@51` when Cargo.lock moves to a newer major.
         run: |
           cargo update --package wasmtime-wasi --precise "$WASMTIME"
-          cargo update --package wasmtime@50 --precise "$WASMTIME"
+          cargo update --package wasmtime@51 --precise "$WASMTIME"
 
       - name: Tests
         run: make test
